@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1112" />
+  <meta name="description" content="DEAD ZONE — Top-down zombie survival shooter for desktop and mobile browsers. Survive escalating waves, upgrade your arsenal, and beat your high score." />
+  <title>DEAD ZONE — Zombie Survival Shooter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101516'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23e84b3c' stroke-width='4'/%3E%3Cpath d='M32 6v14M32 44v14M6 32h14M44 32h14' stroke='%23e84b3c' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23a6f052'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <canvas id="game-canvas" aria-label="Dead Zone Zombie Survival Shooter Game Arena"></canvas>
+
+    <!-- Low-health / damage vignette overlay -->
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+    <!-- Active gameplay HUD -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="stat-pill hp-pill" aria-label="Health">
+          <div class="hp-header">
+            <span class="label">HP</span>
+            <span id="hud-hp-text" class="value">100 / 100</span>
+          </div>
+          <div class="bar-track" role="progressbar" id="hud-hp-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-hp-bar" class="bar-fill hp-fill"></div>
+          </div>
+        </div>
+
+        <div class="stat-pill dash-pill" aria-label="Dash stamina">
+          <span class="label">DASH</span>
+          <div class="bar-track dash-track">
+            <div id="hud-dash-bar" class="bar-fill dash-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="wave-badge">
+          <span class="label">WAVE</span>
+          <span id="hud-wave" class="wave-num">1</span>
+        </div>
+        <div class="hud-subrow">
+          <span id="hud-remaining" class="chip">0 LEFT</span>
+          <span id="hud-score" class="chip score-chip">0</span>
+          <span id="hud-combo" class="chip combo-chip" hidden>x2</span>
+        </div>
+        <div id="boss-hud" class="boss-hud" hidden>
+          <span id="boss-name" class="boss-name">ALPHA JUGGERNAUT</span>
+          <div class="bar-track boss-track">
+            <div id="boss-hp-bar" class="bar-fill boss-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="ammo-panel" aria-live="polite">
+          <span id="hud-weapon-name" class="label weapon-label">M9 TAC</span>
+          <div class="ammo-count">
+            <span id="hud-mag" class="mag-num">15</span>
+            <span class="ammo-sep">/</span>
+            <span id="hud-reserve" class="reserve-num">∞</span>
+          </div>
+          <div id="hud-reload-wrap" class="bar-track reload-track" hidden>
+            <div id="hud-reload-bar" class="bar-fill reload-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Mute audio" aria-pressed="false" title="Mute (M)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-svg" id="icon-sound-on">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+              <path d="M15.5 8.5a5 5 0 010 7M19 5a9.5 9.5 0 010 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-svg" id="icon-sound-off" hidden>
+              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+              <path d="M22 9l-6 6M16 9l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc / P)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-svg">
+              <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" />
+              <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Desktop/Mobile weapon bar -->
+    <nav id="weapon-bar" class="weapon-bar" aria-label="Weapons" hidden>
+      <button type="button" class="weapon-slot active" data-weapon="0">
+        <span class="slot-key">1</span>
+        <span class="slot-name">M9 TAC</span>
+        <span class="slot-ammo" id="slot-ammo-0">∞</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="1">
+        <span class="slot-key">2</span>
+        <span class="slot-name">M870</span>
+        <span class="slot-ammo" id="slot-ammo-1">24</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="2">
+        <span class="slot-key">3</span>
+        <span class="slot-name">MK-18</span>
+        <span class="slot-ammo" id="slot-ammo-2">90</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="3">
+        <span class="slot-key">4</span>
+        <span class="slot-name">M79</span>
+        <span class="slot-ammo" id="slot-ammo-3">6</span>
+      </button>
+    </nav>
+
+    <!-- Touch controls (shown automatically on touch devices during gameplay) -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div id="joy-move" class="joystick joy-left" aria-label="Move joystick">
+        <div class="joy-ring"></div>
+        <div id="joy-move-knob" class="joy-knob"></div>
+      </div>
+
+      <div class="touch-action-stack">
+        <button id="btn-touch-reload" type="button" class="touch-btn" aria-label="Reload">RLD</button>
+        <button id="btn-touch-dash" type="button" class="touch-btn touch-btn-dash" aria-label="Dash">DASH</button>
+      </div>
+
+      <div id="joy-aim" class="joystick joy-right" aria-label="Aim and shoot joystick">
+        <div class="joy-ring aim-ring"></div>
+        <div id="joy-aim-knob" class="joy-knob aim-knob"></div>
+      </div>
+    </div>
+
+    <!-- Center announcement banner (Wave Start / Overdrive / Boss) -->
+    <div id="banner" class="banner" aria-live="assertive" hidden>
+      <span id="banner-sub" class="banner-sub">INCOMING</span>
+      <span id="banner-title" class="banner-title">WAVE 1</span>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="overlay-title" class="overlay title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="overlay-card title-card">
+        <div class="eyebrow">QUARANTINE SECTOR 04</div>
+        <h1 id="title-heading" class="game-title">DEAD<span>ZONE</span></h1>
+        <p class="tagline">Hold the street. Scavenge ammo. Survive the horde.</p>
+
+        <div class="high-score-strip">
+          <span class="hs-label">BEST SCORE</span>
+          <span id="title-best-score" class="hs-value">0</span>
+          <span class="hs-divider">•</span>
+          <span class="hs-label">BEST WAVE</span>
+          <span id="title-best-wave" class="hs-value">0</span>
+        </div>
+
+        <button id="btn-start" type="button" class="btn-primary">DEPLOY NOW</button>
+
+        <div class="controls-grid">
+          <div class="ctrl-block">
+            <h2>Desktop</h2>
+            <ul>
+              <li><kbd>WASD</kbd> / Arrows — Move</li>
+              <li><kbd>Mouse</kbd> — Aim &amp; Shoot</li>
+              <li><kbd>1–4</kbd> / Scroll — Switch Gun</li>
+              <li><kbd>R</kbd> Reload &nbsp;·&nbsp; <kbd>Space</kbd> Dash</li>
+            </ul>
+          </div>
+          <div class="ctrl-block">
+            <h2>Mobile / Touch</h2>
+            <ul>
+              <li>Left Stick — Move</li>
+              <li>Right Stick — Aim &amp; Auto-Fire</li>
+              <li>Bottom Bar — Switch Gun</li>
+              <li>Buttons — Reload &amp; Dash</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Between-Wave Upgrade Overlay -->
+    <section id="overlay-upgrade" class="overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-heading" hidden>
+      <div class="overlay-card upgrade-card">
+        <div class="eyebrow accent-green">WAVE CLEARED — SUPPLY DROP</div>
+        <h2 id="upgrade-heading" class="overlay-heading">CHOOSE AN UPGRADE</h2>
+        <div id="upgrade-choices" class="upgrade-choices"></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-heading" hidden>
+      <div class="overlay-card small-card">
+        <div class="eyebrow">TACTICAL PAUSE</div>
+        <h2 id="pause-heading" class="overlay-heading">PAUSED</h2>
+        <div class="btn-stack">
+          <button id="btn-resume" type="button" class="btn-primary">RESUME</button>
+          <button id="btn-restart-pause" type="button" class="btn-secondary">RESTART</button>
+          <button id="btn-quit" type="button" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-heading" hidden>
+      <div class="overlay-card gameover-card">
+        <div id="new-record-badge" class="eyebrow accent-gold" hidden>NEW HIGH SCORE!</div>
+        <div id="gameover-eyebrow" class="eyebrow accent-red">OVERRUN</div>
+        <h2 id="gameover-heading" class="overlay-heading">KIA</h2>
+
+        <div class="stats-summary">
+          <div class="sum-box">
+            <span class="sum-label">SCORE</span>
+            <span id="go-score" class="sum-value">0</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">WAVE</span>
+            <span id="go-wave" class="sum-value">1</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">KILLS</span>
+            <span id="go-kills" class="sum-value">0</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">ACCURACY</span>
+            <span id="go-acc" class="sum-value">0%</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">MAX COMBO</span>
+            <span id="go-combo" class="sum-value">x1</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">BEST</span>
+            <span id="go-best" class="sum-value">0</span>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btn-retry" type="button" class="btn-primary">PLAY AGAIN</button>
+          <button id="btn-menu" type="button" class="btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
