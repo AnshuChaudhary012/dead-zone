@@ -816,6 +816,59 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* Developer / GitHub links */
+.repo-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+  margin-top: 1.15rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+}
+
+.compact-links {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  font-size: 0.76rem;
+}
+
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: var(--target-size);
+  padding: 0 0.25rem;
+  color: #cbd5d2;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 120ms ease;
+}
+
+.repo-link:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.repo-link:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.gh-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.repo-sep {
+  color: var(--muted);
+}
+
 @keyframes pop-in {
   from { transform: scale(0.75); opacity: 0.3; }
   to { transform: scale(1); opacity: 1; }
